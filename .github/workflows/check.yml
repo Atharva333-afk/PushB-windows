@@ -42,3 +42,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CI: true
+
+      # the full-screen PushB in a real terminal: ConPTY on Windows, a pty on Linux
+      - name: Install the terminal test tools (not part of PushB)
+        shell: bash
+        run: |
+          npm install --no-save node-pty@1 @xterm/headless@5
+          chmod +x node_modules/node-pty/prebuilds/*/spawn-helper 2>/dev/null || true
+      - run: node --disable-warning=ExperimentalWarning --import tsx scripts/screen-test.ts
+        timeout-minutes: 5

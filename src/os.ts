@@ -3,6 +3,7 @@ import { execFile, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const WINDOWS = process.platform === 'win32';
 export const MAC = process.platform === 'darwin';
@@ -15,7 +16,8 @@ export function typedPath(typed: string) {
 }
 
 export function findProgram(name: string) {
-  const endings = WINDOWS ? ['.exe', '.cmd', ''] : [''];
+  // without a shell, Windows only runs .exe and .com files
+  const endings = WINDOWS ? ['.exe', '.com'] : [''];
   for (const folder of (process.env.PATH ?? '').split(path.delimiter)) {
     for (const ending of endings) {
       const file = path.join(folder, name + ending);
@@ -34,7 +36,7 @@ $player.Open([Uri]$env:PUSHB_SOUND)
 $player.Play()
 $waited = 0
 while (-not $player.NaturalDuration.HasTimeSpan -and $waited -lt 60) { Start-Sleep -Milliseconds 50; $waited++ }
-if ($player.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds ([int]$player.NaturalDuration.TimeSpan.TotalMilliseconds + 200) }
+if ($player.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds ([int]($player.NaturalDuration.TimeSpan - $player.Position).TotalMilliseconds + 200) }
 else { Start-Sleep -Seconds 9 }
 $player.Close()
 `;
@@ -58,7 +60,8 @@ export function playFile(file: string, volume: number): Sound {
       child = execFile('afplay', ['-v', String(volume), file], finish);
     } else if (WINDOWS) {
       child = execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', WINDOWS_SOUND], {
-        env: { ...process.env, PUSHB_SOUND: file, PUSHB_VOLUME: String(volume) },
+        // a file:// address, so a # in a folder name is not read as the end of the path
+        env: { ...process.env, PUSHB_SOUND: pathToFileURL(file).href, PUSHB_VOLUME: String(volume) },
         windowsHide: true,
       }, finish);
     } else {

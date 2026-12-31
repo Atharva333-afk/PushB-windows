@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename } from 'node:path';
+import { basename, normalize } from 'node:path';
 import { typedPath } from '../os.js';
 import { startGraph } from '../commands/graph.js';
 import { clean, count } from '../commands/push.js';
@@ -16,8 +16,11 @@ function newEntry(path: string, name: string): Entry {
   return { path, name, files: 0, inside: new Map() };
 }
 
-function fromHome(path: string) {
-  return clean(path.replace(homedir(), '~'));
+// git gives C:/Users/me/x on Windows, so both sides are made alike before comparing
+function fromHome(where: string) {
+  const home = homedir();
+  const full = normalize(where);
+  return clean(full.toLowerCase().startsWith(home.toLowerCase()) ? `~${full.slice(home.length)}` : full);
 }
 
 function buildTree(paths: string[]) {

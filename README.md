@@ -51,7 +51,7 @@ npm install
 npm start
 ```
 
-Use Windows Terminal. The icons show as text there; pictures need iTerm2, WezTerm or Konsole. Set `PUSHB_PICTURES=1` to force them on anyway.
+Use Windows Terminal. It can't draw the icon pictures, so PushB hides the icon sidebar there and gives the whole window to text; Tab still opens each section (Teams, Folders, Pulls...) and Esc goes home. The pictures need iTerm2, WezTerm or Konsole. Set `PUSHB_PICTURES=1` to force them on anyway.
 
 ### Linux
 

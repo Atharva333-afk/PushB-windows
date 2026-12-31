@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import path from 'node:path';
 import { why } from '../git/repo.js';
 import { onNextLine } from '../UI/box.js';
 import { createMessenger } from './messenger.js';
@@ -67,7 +68,7 @@ function deleteChat(name: string) {
 }
 
 function exportAll() {
-  const file = `${homedir()}/Downloads/pushb-messages.json`;
+  const file = path.join(homedir(), 'Downloads', 'pushb-messages.json');
   try {
     writeFileSync(file, JSON.stringify(store.everything(), null, 2), { mode: 0o600 });
     console.log(`Saved every message to ${file}`);

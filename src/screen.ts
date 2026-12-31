@@ -14,7 +14,7 @@ import { createProjects } from './UI/projects.js';
 import { createMusic } from './UI/music.js';
 import type { App, Section } from './UI/section.js';
 import { bold, red, wrap } from './UI/text.js';
-import { MAC, stopAll } from './os.js';
+import { MAC, stopAll, WINDOWS } from './os.js';
 
 const AGAIN = 'Press Ctrl+C again to quit.';
 // off the Mac, a terminal that says it can draw pictures often means sixel only, which can't show these
@@ -124,6 +124,8 @@ function draw() {
   const { step, width, height } = measure(columns, rows, pictures);
   let tip = 'Press Ctrl+C twice to quit.';
   if (step > 0) tip = 'Click an icon or press Tab to open it, Esc goes home.';
+  // a Windows console in raw mode drops mouse clicks, so Tab is the way there
+  if (step > 0 && WINDOWS) tip = 'Press Tab to open an icon, Esc goes home.';
   if (hint) tip = hint;
   if (stopped) tip = 'PushB stopped. Press any key to close.';
 
@@ -206,7 +208,7 @@ function quit() {
 
 // the script closes the party itself when told, which works where there are no signals (Windows)
 function stopScript() {
-  if (script.connected) script.send('quit');
+  if (script.connected) script.send('quit', () => {});
   else stopAll(script);
 }
 
@@ -249,12 +251,19 @@ process.on('exit', () => {
   process.stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?7h\x1b[?1049l\x1b[?25h');
 });
 process.on('SIGTERM', () => process.exit());
-process.on('SIGHUP', () => process.exit());
+// a closed window still gives the party a moment to tell its teammates it is over
+process.on('SIGHUP', () => {
+  stopping = true;
+  stopScript();
+  // Windows allows about 5 seconds after a window is closed
+  setTimeout(() => process.exit(), 4000).unref();
+});
 
 const script = spawn(process.execPath, [...process.execArgv, 'src/start.ts', ...process.argv.slice(2)], {
   env: { ...process.env, PUSHB_SCREEN: KEY },
   stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
 });
+script.on('error', () => {});
 script.stdout!.setEncoding('utf8');
 script.stderr!.setEncoding('utf8');
 script.stdin!.on('error', () => {});

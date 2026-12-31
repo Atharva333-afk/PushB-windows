@@ -49,12 +49,6 @@ async function ask(question: string) {
   return line.trim();
 }
 
-// the next program reads the same keys, so this one lets go of them
-function handOver() {
-  reader?.close();
-  process.stdin.pause();
-}
-
 function need(program: string, where: string) {
   if (!findProgram(program)) fail(`PushB needs ${program}. Get it from ${where}`);
 }
@@ -79,11 +73,18 @@ function git(folder: string, ...args: string[]) {
 
 function pushb(...args: string[]) {
   const child = spawn(NODE[0]!, [...NODE.slice(1), 'src/cli.ts', ...args], {
-    stdio: 'inherit',
+    stdio: ['pipe', 'inherit', 'inherit'],
     // messages are kept with node:sqlite, which prints a warning on every start otherwise
     env: { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, '--disable-warning=ExperimentalWarning'].filter(Boolean).join(' ') },
   });
   started.add(child);
+  // lines typed while the setup was busy go to PushB first, then everything after them
+  const input = child.stdin!;
+  input.on('error', () => {});
+  for (const line of typed.splice(0)) input.write(`${line}\n`);
+  reader?.removeAllListeners('line').on('line', (line) => input.write(`${line}\n`));
+  reader?.on('close', () => input.end());
+  if (closed) input.end();
   return child;
 }
 
@@ -94,6 +95,12 @@ function ended(child: ChildProcess) {
 const started = new Set<ChildProcess>();
 // a setup that stops halfway still ends the tunnel and PushB it started
 process.on('exit', () => started.forEach((child) => stopAll(child, true)));
+
+// what quitting means changes as the setup goes on. The full-screen PushB says "quit"
+// as a message, because Windows has no signals to send
+let onQuit: () => void = () => process.exit(0);
+process.on('message', () => onQuit());
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => onQuit());
 
 async function main() {
   listen();
@@ -172,9 +179,8 @@ async function main() {
     await askFolder();
     await saveSetup(['mode=2', `owner=${owner}`, ...syncArgs.map((arg) => `arg=${arg}`)]);
     if (!loaded && session) syncArgs.push('--save', path.join(SESSIONS, session));
-    handOver();
     const member = pushb('join', code, '--owner', owner, '--user', user, ...syncArgs);
-    process.on('message', () => stopAll(member));
+    onQuit = () => stopAll(member);
     process.exit(await ended(member));
   }
   if (choice !== '1') fail('Pick 1 or 2.');
@@ -185,8 +191,10 @@ async function main() {
   let log = '';
   const tunnel = spawn('cloudflared', ['tunnel', '--url', `http://127.0.0.1:${PORT}`], { windowsHide: true });
   started.add(tunnel);
-  tunnel.stdout.on('data', (chunk) => (log += chunk));
-  tunnel.stderr.on('data', (chunk) => (log += chunk));
+  // only the start has the address, so the rest is read and let go
+  const hear = (chunk: Buffer) => (log = (log + chunk).slice(-8192));
+  tunnel.stdout.on('data', hear);
+  tunnel.stderr.on('data', hear);
   let server: ChildProcess | undefined;
   let gist = '';
 
@@ -201,14 +209,16 @@ async function main() {
     if (gist) await tellGist('closed').catch(() => {});
     process.exit(code);
   }
-  process.on('SIGINT', () => void closeParty(0));
-  process.on('SIGTERM', () => void closeParty(0));
-  // the full-screen PushB says "quit" this way, because Windows can't send a signal
-  process.on('message', () => void closeParty(0));
+  onQuit = () => void closeParty(0);
   tunnel.on('exit', () => void closeParty(1));
+  tunnel.on('error', (err) => {
+    console.log(`cloudflared did not start: ${err.message}`);
+    void closeParty(1);
+  });
 
   if (!(await gh(['auth', 'token']).then(() => true, () => false))) {
     const login = spawn('gh', ['auth', 'login', '--hostname', 'github.com', '--git-protocol', 'https', '--web'], { stdio: 'inherit' });
+    started.add(login);
     if ((await ended(login)) !== 0) return closeParty(1);
   }
   const user = (await ghJson<{ login: string }>('user').catch(() => fail("Can't reach GitHub. Check your internet."))).login;
@@ -274,14 +284,13 @@ async function main() {
   }
 
   process.env.GITHUB_TOKEN = await gh(['auth', 'token']);
-  handOver();
   server = pushb('serve', '--sound', sound, '--port', String(PORT), '--user', user, '--tag', n, '--watch', repo, ...branchArgs, ...syncArgs);
-  server.on('exit', () => void closeParty(1));
   await new Promise((r) => setTimeout(r, 1000));
   if (server.exitCode !== null) {
     console.log('The server did not start.');
     return closeParty(1);
   }
+  server.on('exit', () => void closeParty(1));
 
   const name = new URL(url).hostname.split('.')[0]!;
   const gists = await ghJson<{ id: string; files: Record<string, unknown> }[]>('gists');
@@ -298,5 +307,5 @@ async function main() {
 if (process.stdin.isTTY && process.stdout.isTTY && !process.env.PUSHB_SCREEN) {
   await import('./screen.js');
 } else {
-  await main();
+  await main().catch((err: Error) => fail(`Can't reach GitHub. ${err.message}`));
 }
