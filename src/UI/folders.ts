@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
+import { typedPath } from '../os.js';
 import { startGraph } from '../commands/graph.js';
 import { clean, count } from '../commands/push.js';
 import { gh, git, repoName, why } from '../git/repo.js';
@@ -159,7 +160,7 @@ export function createFolders(app: App): Section {
   }
 
   async function openTyped(typed: string) {
-    const path = typed.replace(/\\(.)/g, '$1').replace(/^~/, homedir());
+    const path = typedPath(typed);
     const found = await git(path, 'rev-parse', '--show-toplevel').catch(() => '');
     if (found) openRepo(found);
     else app.hint(`${fromHome(path)} is not a git repo.`);
@@ -230,7 +231,7 @@ export function createFolders(app: App): Section {
     if (listing) {
       const repo = repos?.[now];
       if (repo?.path) openRepo(repo.path);
-      else if (repo) app.hint(`No known copy on this Mac. Run gh repo clone ${repo.name}, then type open and its folder.`);
+      else if (repo) app.hint(`No known copy on this computer. Run gh repo clone ${repo.name}, then type open and its folder.`);
       return;
     }
 

@@ -240,7 +240,7 @@ export function createPulls(app: App): Section {
 
     const warnings: string[] = [];
     if (clash) warnings.push(red(`Will clash   ${short(clash, width - 13)}`));
-    if (offline) warnings.push(dim(`Could not reach ${remote}, this is what this Mac saw last time. (${offline})`));
+    if (offline) warnings.push(dim(`Could not reach ${remote}, this is what this computer saw last time. (${offline})`));
 
     const hasPull = pulls.some((one) => one.headRefName === branch);
     const words: string[] = [];

@@ -61,7 +61,7 @@ export async function createMessenger(host: string, code: string, user: string) 
       if (!keyChanged(name) || warned.get(name) === key) continue;
 
       warned.set(name, key);
-      console.log(`The key of ${name} changed. It can be a new Mac, or the host pretending to be ${name}.`);
+      console.log(`The key of ${name} changed. It can be a new computer, or the host pretending to be ${name}.`);
       console.log(`  Messages with ${name} wait. Compare safety codes, then type /trust ${name}.`);
     }
   }

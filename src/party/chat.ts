@@ -11,7 +11,7 @@ export const CHAT_HELP = [
   '  /inbox                see who sent you something new',
   '  /search word          look through every conversation',
   '  /trust name           use a new key after comparing safety codes',
-  '  /delete name          delete a conversation from this Mac',
+  '  /delete name          delete a conversation from this computer',
   '  /export               save all your messages to a file',
 ].join('\n');
 
@@ -59,7 +59,7 @@ function trust(name: string) {
 }
 
 function deleteChat(name: string) {
-  console.log(`Delete every message with ${name} from this Mac? This cannot be undone. Type yes to delete.`);
+  console.log(`Delete every message with ${name} from this computer? This cannot be undone. Type yes to delete.`);
   onNextLine((line) => {
     if (line.toLowerCase() !== 'yes') return console.log('Nothing deleted.');
     console.log(`Deleted. Messages removed: ${store.forget(name)}`);

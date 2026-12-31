@@ -1,16 +1,16 @@
 import { execFile } from 'node:child_process';
-import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { onNextLine } from '../UI/box.js';
 import { changes, clashes, commit, compare, git, guard, hide, merge, push, repoName, why, type Change } from '../git/repo.js';
+import { openUrl, typedPath, WINDOWS } from '../os.js';
 
 const run = promisify(execFile);
 
 export const PUSH_HELP = '  /push                 commit your work and push it to GitHub';
 
 export const STOP = new Error('stopped');
-const SAFE = 'Nothing was pushed. Your commits are still on this Mac.';
+const SAFE = 'Nothing was pushed. Your commits are still on this computer.';
 const LOGIN_PAGE = 'https://github.com/login/device';
 
 type Sent = { name: string; branch: string; seen: boolean; done: string; late?: NodeJS.Timeout };
@@ -106,7 +106,7 @@ async function signIn(url: string) {
     login.child.stdin?.end();
     login.child.stderr?.on('data', (chunk) => {
       console.log(String(chunk).trim());
-      if (String(chunk).includes(LOGIN_PAGE)) run('open', [LOGIN_PAGE]).catch(() => {});
+      if (String(chunk).includes(LOGIN_PAGE)) openUrl(LOGIN_PAGE).catch(() => {});
     });
     await login;
   }
@@ -131,12 +131,12 @@ export function startPush(startFolder: string, watching = '') {
 
   async function work(where: string, signedIn = false): Promise<void> {
     if (where) {
-      const typed = where.replace(/^(['"])(.*)\1$/, '$2').replace(/\\(.)/g, '$1').replace(/^~/, homedir());
+      const typed = typedPath(where);
       folder = resolve(startFolder, typed);
     }
 
     if (!(await git('/', '--version').catch(() => ''))) {
-      return console.log('PushB needs git. Install it with: xcode-select --install\nWhen that is done, type /push again.');
+      return console.log(`PushB needs git. Install it with: ${WINDOWS ? 'winget install Git.Git' : 'xcode-select --install'}\nWhen that is done, type /push again.`);
     }
 
     const top = await git(folder, 'rev-parse', '--show-toplevel').catch(() => '');
@@ -160,7 +160,7 @@ export function startPush(startFolder: string, watching = '') {
     }
 
     if (!(await git(top, 'config', 'user.email').catch(() => ''))) {
-      console.log('Git does not know who you are yet. This is saved once, for every repo on this Mac.');
+      console.log('Git does not know who you are yet. This is saved once, for every repo on this computer.');
       const name = await ask('Your name?');
       const email = await ask('Your email? (the one on your GitHub account)');
       if (!name || !/^\S+@\S+$/.test(email)) return console.log('That is not a name and an email. Nothing saved.');

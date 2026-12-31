@@ -50,7 +50,7 @@ export function startGraph(folder: () => string) {
     if (pushed) {
       trouble = '';
       await git(top, 'fetch', '--quiet', '--prune', remote).catch((err) => {
-        trouble = `Could not reach GitHub, so this is what this Mac saw last. (${why(err).split('\n')[0]})`;
+        trouble = `Could not reach GitHub, so this is what this computer saw last. (${why(err).split('\n')[0]})`;
       });
     }
 

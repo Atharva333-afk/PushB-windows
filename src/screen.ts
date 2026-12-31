@@ -14,8 +14,12 @@ import { createProjects } from './UI/projects.js';
 import { createMusic } from './UI/music.js';
 import type { App, Section } from './UI/section.js';
 import { bold, red, wrap } from './UI/text.js';
+import { MAC, stopAll } from './os.js';
 
 const AGAIN = 'Press Ctrl+C again to quit.';
+// off the Mac, a terminal that says it can draw pictures often means sixel only, which can't show these
+const PICTURES_HERE =
+  MAC || ['iTerm.app', 'WezTerm'].includes(process.env.TERM_PROGRAM ?? '') || Boolean(process.env.KONSOLE_VERSION) || process.env.PUSHB_PICTURES === '1';
 const KEY = randomBytes(8).toString('hex');
 
 let live: Live = nothingYet;
@@ -172,7 +176,7 @@ function update(next: Live) {
 }
 
 function say(line: string) {
-  script.stdin.write(`${line}\n`);
+  script.stdin!.write(`${line}\n`);
   print(`${line}\n`);
 }
 
@@ -197,7 +201,13 @@ function quit() {
   }
   stopping = true;
   hint = 'Closing...';
-  process.kill(0, 'SIGINT');
+  stopScript();
+}
+
+// the script closes the party itself when told, which works where there are no signals (Windows)
+function stopScript() {
+  if (script.connected) script.send('quit');
+  else stopAll(script);
 }
 
 function press(key: string) {
@@ -235,18 +245,21 @@ function press(key: string) {
 
 process.stdout.write('\x1b[?1049h\x1b[?7l\x1b[?1000h\x1b[?1006h');
 process.on('exit', () => {
-  process.kill(0, 'SIGINT');
+  stopAll(script, true);
   process.stdout.write('\x1b[?1006l\x1b[?1000l\x1b[?7h\x1b[?1049l\x1b[?25h');
 });
 process.on('SIGTERM', () => process.exit());
 process.on('SIGHUP', () => process.exit());
 
-const script = spawn('bash', ['scripts/strt.sh', ...process.argv.slice(2)], {
+const script = spawn(process.execPath, [...process.execArgv, 'src/start.ts', ...process.argv.slice(2)], {
   env: { ...process.env, PUSHB_SCREEN: KEY },
+  stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
 });
-script.stdin.on('error', () => {});
-script.stdout.setEncoding('utf8').on('data', hear);
-script.stderr.setEncoding('utf8').on('data', print);
+script.stdout!.setEncoding('utf8');
+script.stderr!.setEncoding('utf8');
+script.stdin!.on('error', () => {});
+script.stdout!.on('data', hear);
+script.stderr!.on('data', print);
 script.on('close', () => {
   if (stopping) process.exit();
   stopped = true;
@@ -258,7 +271,7 @@ process.stdin.setRawMode(true).setEncoding('utf8');
 process.stdin.on('data', (data) => {
   clearTimeout(escTimer);
   const text = heldKeys + data;
-  if (!pictures && showsPictures(text)) {
+  if (!pictures && PICTURES_HERE && showsPictures(text)) {
     pictures = true;
     redrawAll();
   }

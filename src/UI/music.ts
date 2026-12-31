@@ -66,7 +66,7 @@ export function createMusic(app: App): Section {
   function playPicked() {
     const tag = TAGS[picked]!;
     const { muted, volume } = app.live();
-    if (muted) return app.hint('Sounds are off on this Mac. Type unmute first.');
+    if (muted) return app.hint('Sounds are off on this computer. Type unmute first.');
     play(tag.file, volume).catch((err) => app.hint(`Could not play ${tag.name}: ${why(err)}`));
   }
 

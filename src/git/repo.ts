@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -19,12 +20,13 @@ export function why(err: unknown) {
 }
 
 function gitFolder() {
-  return (process.env.PATH ?? '').split(':').find((folder) => existsSync(`${folder}/git`));
+  const name = process.platform === 'win32' ? 'git.exe' : 'git';
+  return (process.env.PATH ?? '').split(path.delimiter).find((folder) => folder && existsSync(path.join(folder, name)));
 }
 
 function start(folder: string, args: string[], input = '', extra: Record<string, string> = {}) {
   const found = gitFolder();
-  const job = run(found ? `${found}/git` : 'git', ['-C', folder, ...args], {
+  const job = run(found ? path.join(found, 'git') : 'git', ['-C', folder, ...args], {
     maxBuffer: 50 * 1024 * 1024,
     timeout: args[0] === 'fetch' ? 30_000 : 0,
     env: {
@@ -131,7 +133,7 @@ export async function merge(top: string, theirs: string) {
 
 export async function guard(top: string, remote: string, head: string) {
   const file = fileURLToPath(import.meta.url).replace(/repo(\.[jt]s)$/, 'gaurd$1');
-  const env = { ...process.env, PATH: `${gitFolder() ?? '/usr/bin'}:${process.env.PATH}` };
+  const env = { ...process.env, PATH: [gitFolder() ?? '/usr/bin', process.env.PATH].join(path.delimiter) };
   const job = run(process.execPath, [...process.execArgv, file, remote], { cwd: top, env });
   job.child.stdin?.end(`HEAD ${head} HEAD ${head}\n`);
   await job;

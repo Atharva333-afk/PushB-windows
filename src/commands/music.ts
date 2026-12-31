@@ -3,7 +3,7 @@ import { TAGS } from '../party/party.js';
 import { live, tell } from '../UI/live.js';
 
 export const MUSIC_HELP = [
-  '  /volume 60            set how loud alerts are on this Mac, 0 to 100',
+  '  /volume 60            set how loud alerts are on this computer, 0 to 100',
   '  /tag 2                change your tag to 1, 2 or 3',
 ].join('\n');
 

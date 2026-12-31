@@ -20,7 +20,7 @@ export function startStatus(folder: () => string) {
 
     console.log(`Checking ${remote}...`);
     await git(top, 'fetch', '--quiet', '--prune', remote).catch((err) => {
-      console.log(`Could not reach ${remote}, so this is what this Mac saw last time. (${why(err)})`);
+      console.log(`Could not reach ${remote}, so this is what this computer saw last time. (${why(err)})`);
     });
 
     const name = repoName(await git(top, 'remote', 'get-url', remote));

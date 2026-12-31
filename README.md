@@ -18,7 +18,7 @@ https://github.com/user-attachments/assets/b9fe9926-d528-4e26-b29c-51c00bec5443
 
 [![Commits](https://img.shields.io/github/commit-activity/t/Atharva333-afk/PushB?style=for-the-badge&logo=git&logoColor=white&label=commits&color=2559a8)](https://github.com/Atharva333-afk/PushB/commits)
 [![Last commit](https://img.shields.io/github/last-commit/Atharva333-afk/PushB?style=for-the-badge&logo=github&color=2559a8)](https://github.com/Atharva333-afk/PushB/commits)
-![Mac only](https://img.shields.io/badge/runs_on-macOS-2559a8?style=for-the-badge&logo=apple)
+![Runs on](https://img.shields.io/badge/runs_on-macOS_|_Windows_|_Linux-2559a8?style=for-the-badge)
 
 [![Stars](https://img.shields.io/github/stars/Atharva333-afk/PushB?style=flat-square&logo=github&color=2559a8)](https://github.com/Atharva333-afk/PushB/stargazers)
 [![Forks](https://img.shields.io/github/forks/Atharva333-afk/PushB?style=flat-square&logo=github&color=2559a8)](https://github.com/Atharva333-afk/PushB/forks)
@@ -26,15 +26,46 @@ https://github.com/user-attachments/assets/b9fe9926-d528-4e26-b29c-51c00bec5443
 [![License](https://img.shields.io/badge/license-MIT-8a3f1d?style=flat-square)](LICENSE)
 
 ![TypeScript](https://img.shields.io/github/languages/top/Atharva333-afk/PushB?style=flat-square&logo=typescript&logoColor=white&color=3fa535)
-![Node](https://img.shields.io/badge/node-20+-3fa535?style=flat-square&logo=nodedotjs&logoColor=white)
+![Node](https://img.shields.io/badge/node-22+-3fa535?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Party](https://img.shields.io/badge/party_size-3_people-8a3f1d?style=flat-square)
 ![Tags](https://img.shields.io/badge/producer_tags-3-8a3f1d?style=flat-square)
 
 
 </div>
 
+## Windows and Linux version (AI-built)
+
+This repo is a copy of PushB. The changes that make it run on Windows and Linux were written by Claude (Anthropic's AI), not by me. The original PushB is Mac-only, typed by hand, and lives at https://github.com/Atharva333-afk/PushB. To try it in a browser without installing anything, use the playground at https://pushb.fly.dev.
+
+### Windows
+
+Get Node 22 or newer from [nodejs.org](https://nodejs.org), then in PowerShell:
+
+```powershell
+winget install GitHub.cli
+winget install Cloudflare.cloudflared
+winget install Git.Git
+git clone https://github.com/Atharva333-afk/PushB-windows.git
+cd PushB-windows
+npm install
+npm start
+```
+
+Use Windows Terminal. The icons show as text there; pictures need iTerm2, WezTerm or Konsole. Set `PUSHB_PICTURES=1` to force them on anyway.
+
+### Linux
+
+Same steps as Windows, with your package manager instead of winget (Node 22+, gh, cloudflared, git). Also install ffmpeg (or mpv or mpg123) for sound and libnotify (`notify-send`) for pop-ups, for example:
+
+```bash
+sudo apt install ffmpeg libnotify-bin
+```
+
+Off the Mac there is no Keychain, so the keys for messages are kept in `~/.pushb/keys` instead.
+
 ## Contents
 
+- [Windows and Linux version (AI-built)](#windows-and-linux-version-ai-built)
 - [Tools and AI disclosure](#tools-and-ai-disclosure)
 - [How it works](#how-it-works)
 - [Requirements](#requirements)
@@ -99,7 +130,7 @@ One person hosts the party and watches the repo usually the owner. Everyone join
 
 ## Requirements
 
-- macOS
+- macOS (Windows and Linux: see [above](#windows-and-linux-version-ai-built))
 - A GitHub account
 - [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (host only)
 
@@ -107,7 +138,7 @@ The installer gets Node, git and the GitHub CLI, and signs you in to GitHub.
 
 ## Install
 
-Paste this in Terminal:
+On a Mac, paste this in Terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Atharva333-afk/PushB/main/scripts/install.sh | bash
@@ -125,7 +156,7 @@ pushb
 
 Then either create a party (pick the repo, branches and your tag, and you get a code to send your friends), join one (type the code and the host's GitHub username, then pick a free tag), or run a saved setup with `pushb <setup-name>`.
 
-Press Ctrl+C twice to quit. Your Mac has to stay awake or it won't catch the pushes.
+Press Ctrl+C twice to quit. Your computer has to stay awake or it won't catch the pushes.
 
 ## Commands
 
